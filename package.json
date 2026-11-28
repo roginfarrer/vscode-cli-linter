@@ -1,0 +1,249 @@
+{
+  "name": "cli-lint",
+  "displayName": "CLI Lint",
+  "description": "Wire any command-line linter into VS Code diagnostics. Inspired by nvim-lint.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "CLI Lint executes commands configured in settings, so it is disabled in untrusted workspaces."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "cliLint.lint",
+        "title": "Lint Current File",
+        "category": "CLI Lint"
+      },
+      {
+        "command": "cliLint.clear",
+        "title": "Clear Diagnostics",
+        "category": "CLI Lint"
+      },
+      {
+        "command": "cliLint.showOutput",
+        "title": "Show Output",
+        "category": "CLI Lint"
+      }
+    ],
+    "configuration": {
+      "title": "CLI Lint",
+      "properties": {
+        "cliLint.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable CLI Lint."
+        },
+        "cliLint.runOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "open",
+              "save",
+              "change"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "open",
+            "save"
+          ],
+          "markdownDescription": "When to run linters. `change` only runs linters with `\"stdin\": true`, because file-based linters would read stale content from disk."
+        },
+        "cliLint.debounceMs": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "description": "Delay after the last edit before linting when `change` is in `cliLint.runOn`."
+        },
+        "cliLint.lintersByLanguage": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "Map of VS Code language ID to the linter names to run, like nvim-lint's `linters_by_ft`. Example: `{ \"shellscript\": [\"shellcheck\"], \"python\": [\"ruff\"] }`.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "cliLint.linters": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "Linter definitions keyed by name. A definition whose name matches a built-in linter (`shellcheck`, `ruff`, `hadolint`, `yamllint`) is shallow-merged over it, so you can override only `args`, for example.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string",
+                "description": "Executable to run. Spawned directly, not through a shell."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "markdownDescription": "Arguments. Supports `${file}`, `${fileBasename}`, `${fileBasenameNoExtension}`, `${fileDirname}`, `${fileExtname}`, `${relativeFile}`, `${workspaceFolder}`, `${env:NAME}`."
+              },
+              "stdin": {
+                "type": "boolean",
+                "description": "Pipe the buffer contents to the command's stdin instead of relying on the file on disk."
+              },
+              "stream": {
+                "type": "string",
+                "enum": [
+                  "stdout",
+                  "stderr",
+                  "both"
+                ],
+                "description": "Which output stream to parse. Defaults to stdout."
+              },
+              "ignoreExitCode": {
+                "type": "boolean",
+                "description": "Do not report a non-zero exit code with no parsed diagnostics as a failure."
+              },
+              "cwd": {
+                "type": "string",
+                "markdownDescription": "Working directory. Defaults to `${workspaceFolder}`, or the file's directory if there is none."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Extra environment variables."
+              },
+              "timeoutMs": {
+                "type": "number",
+                "description": "Kill the process after this many milliseconds. Defaults to 10000."
+              },
+              "source": {
+                "type": "string",
+                "description": "Label shown as the diagnostic source. Defaults to the linter name."
+              },
+              "parser": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "regex",
+                      "json"
+                    ]
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "markdownDescription": "(regex) Pattern with named groups: `line`, `column`, `endLine`, `endColumn`, `severity`, `message`, `code`, `file`."
+                  },
+                  "flags": {
+                    "type": "string",
+                    "markdownDescription": "(regex) RegExp flags. Defaults to `gm`; `g` is always added."
+                  },
+                  "jsonLines": {
+                    "type": "boolean",
+                    "description": "(json) Output is one JSON value per line."
+                  },
+                  "root": {
+                    "type": "string",
+                    "markdownDescription": "(json) Path to the array of diagnostics, e.g. `comments` or `*.messages`. `*` expands every element. Empty means the output itself."
+                  },
+                  "fields": {
+                    "type": "object",
+                    "markdownDescription": "(json) Path within each item for each field, e.g. `{ \"line\": \"location.row\" }`.",
+                    "properties": {
+                      "line": {
+                        "type": "string"
+                      },
+                      "column": {
+                        "type": "string"
+                      },
+                      "endLine": {
+                        "type": "string"
+                      },
+                      "endColumn": {
+                        "type": "string"
+                      },
+                      "severity": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "severityMap": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "warning",
+                        "info",
+                        "hint"
+                      ]
+                    },
+                    "description": "Map the tool's severity values to VS Code severities."
+                  },
+                  "defaultSeverity": {
+                    "type": "string",
+                    "enum": [
+                      "error",
+                      "warning",
+                      "info",
+                      "hint"
+                    ]
+                  },
+                  "lineBase": {
+                    "type": "number",
+                    "description": "Index of the first line in the tool's output. Defaults to 1."
+                  },
+                  "columnBase": {
+                    "type": "number",
+                    "description": "Index of the first column in the tool's output. Defaults to 1."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "test:integration": "npm run compile && node scripts/integration.js",
+    "package": "npx @vscode/vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/vscode": "~1.146.0",
+    "typescript": "^7.0.2"
+  },
+  "type": "module"
+}
