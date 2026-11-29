@@ -3,7 +3,7 @@
   "displayName": "CLI Lint",
   "description": "Wire any command-line linter into VS Code diagnostics. Inspired by nvim-lint.",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "RoginFarrer",
   "license": "MIT",
   "engines": {
     "vscode": "^1.146.0"
@@ -238,12 +238,34 @@
     "watch": "tsc -watch -p .",
     "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
     "test:integration": "npm run compile && node scripts/integration.js",
-    "package": "npx @vscode/vsce package --allow-missing-repository"
+    "package": "vsce package",
+    "vscode:prepublish": "npm run compile"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/vscode": "~1.146.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.4.0",
     "typescript": "^7.0.2"
   },
-  "type": "module"
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/roginfarrer/vscode-linter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/roginfarrer/vscode-linter/issues"
+  },
+  "homepage": "https://github.com/roginfarrer/vscode-linter#readme",
+  "keywords": [
+    "lint",
+    "linter",
+    "diagnostics",
+    "nvim-lint",
+    "shellcheck",
+    "ruff",
+    "hadolint",
+    "yamllint"
+  ]
 }

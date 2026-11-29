@@ -137,8 +137,45 @@ npm run test:integration  # runs the extension in an isolated VS Code instance
 ```
 
 The integration test starts VS Code with a throwaway profile and extensions directory, so it
-doesn't touch your setup. On macOS it uses `/Applications/Visual Studio Code.app`. Elsewhere,
-set `VSCODE_EXECUTABLE` to the VS Code binary.
+doesn't touch your setup. It uses `VSCODE_EXECUTABLE` if set. Otherwise it uses the installed
+macOS app, or downloads `VSCODE_VERSION` (default `stable`) into `.vscode-test/`.
+
+## Releasing
+
+Releases are published by [`.github/workflows/release.yml`](.github/workflows/release.yml) when a
+`v*.*.*` tag is pushed. It runs the tests, checks that the tag matches `package.json`, publishes
+the same `.vsix` to the VS Code Marketplace and Open VSX, then creates a GitHub release with the
+`.vsix` attached.
+
+```sh
+# update CHANGELOG.md first
+npm version patch          # or minor / major: bumps package.json, commits, tags
+git push --follow-tags
+```
+
+The Marketplace supports only `major.minor.patch` versions (no `-beta.1` suffixes), and a
+version can never be reused, even after it is unpublished.
+
+### One-time setup
+
+Neither registry needs a long-lived token in CI. Both use GitHub OIDC trusted publishing,
+restricted to this repository, `release.yml`, and the `release` environment.
+
+1. **VS Code Marketplace:** go to <https://marketplace.visualstudio.com/manage>, open the
+   `RoginFarrer` publisher, then **Trusted Publishing → Create**. Use owner `roginfarrer`,
+   repository `vscode-linter`, workflow `release.yml`, environment `release`.
+2. **Open VSX:** sign in at <https://open-vsx.org> with GitHub, link an eclipse.org account, and
+   sign the Publisher Agreement. Then create the namespace and a token:
+   ```sh
+   npx ovsx create-namespace RoginFarrer -p <token>
+   ```
+   Open VSX only allows trusted publishing once the extension exists there, so add the token
+   as an `OVSX_PAT` secret on the `release` environment for the first release.
+   After that release, register a trusted publisher on <https://open-vsx.org/user-settings/trusted-publishers>
+   with the same repository, workflow, and environment values. Then delete the `OVSX_PAT`
+   secret and revoke the token.
+3. **GitHub (optional):** under **Settings → Environments → release**, add required reviewers
+   or restrict it to `v*` tags so a release needs approval before it publishes.
 
 Press <kbd>F5</kbd> in VS Code to launch an Extension Development Host. Run `npm run package` to
 build a `.vsix` (uses `@vscode/vsce` via npx), then install it with

@@ -1,18 +1,29 @@
 // Launches an isolated VS Code instance (throwaway profile and extensions dir) that loads
 // this extension and runs out/integration/index.js inside the extension host.
-// Set VSCODE_EXECUTABLE to use a specific VS Code binary.
+//
+// Which VS Code runs, in order of preference:
+//   VSCODE_EXECUTABLE   path to a VS Code binary (not the `code` CLI wrapper)
+//   the installed macOS app, when not in CI and VSCODE_VERSION is unset
+//   a download of VSCODE_VERSION (default "stable"), cached in .vscode-test/
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const executable =
-  process.env.VSCODE_EXECUTABLE ??
-  (process.platform === 'darwin' ? '/Applications/Visual Studio Code.app/Contents/MacOS/Code' : undefined);
-if (!executable || !fs.existsSync(executable)) {
-  console.error('Set VSCODE_EXECUTABLE to the VS Code binary (not the `code` CLI wrapper).');
-  process.exit(1);
+const executable = await findExecutable();
+
+async function findExecutable() {
+  if (process.env.VSCODE_EXECUTABLE) return process.env.VSCODE_EXECUTABLE;
+  const macApp = '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+  if (!process.env.CI && !process.env.VSCODE_VERSION && process.platform === 'darwin' && fs.existsSync(macApp)) {
+    return macApp;
+  }
+  const { downloadAndUnzipVSCode } = await import('@vscode/test-electron');
+  return downloadAndUnzipVSCode({
+    version: process.env.VSCODE_VERSION ?? 'stable',
+    cachePath: path.join(root, '.vscode-test'),
+  });
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-lint-it-'));
@@ -33,6 +44,8 @@ const result = spawnSync(
     '--skip-welcome',
     '--skip-release-notes',
     '--disable-gpu',
+    // Ubuntu 24.04 blocks the unprivileged user namespaces Chromium's sandbox needs.
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
   ],
   { stdio: 'inherit' },
 );

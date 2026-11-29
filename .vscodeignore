@@ -7,3 +7,7 @@ node_modules/**
 .gitignore
 out/integration/**
 scripts/**
+.vscode-test/**
+.github/**
+.nvmrc
+*.vsix
