@@ -175,7 +175,16 @@ restricted to this repository, `release.yml`, and the `release` environment.
    with the same repository, workflow, and environment values. Then delete the `OVSX_PAT`
    secret and revoke the token.
 3. **GitHub (optional):** under **Settings → Environments → release**, add required reviewers
-   or restrict it to `v*` tags so a release needs approval before it publishes.
+   so a release needs approval before it publishes. If you also restrict which refs can deploy,
+   allow both `v*` tags and `main`, since manual retries run from a branch.
+
+### Retrying a failed release
+
+Go to **Actions → Release → Run workflow** and enter the existing tag (e.g. `v0.2.0`).
+Run it from `main`. The code is always checked out from the tag, but the workflow definition
+comes from the branch you run it from. Steps that already succeeded are skipped: a version
+already on a registry is left as is, and an existing GitHub release gets the `.vsix`
+re-uploaded.
 
 Press <kbd>F5</kbd> in VS Code to launch an Extension Development Host. Run `npm run package` to
 build a `.vsix` (uses `@vscode/vsce` via npx), then install it with
