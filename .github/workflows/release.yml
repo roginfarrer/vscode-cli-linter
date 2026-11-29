@@ -92,7 +92,7 @@ jobs:
   #         fi
 
   github-release:
-    needs: [publish-marketplace, publish-open-vsx]
+    needs: [publish-marketplace]
     runs-on: ubuntu-latest
     permissions:
       contents: write
