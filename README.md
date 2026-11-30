@@ -199,7 +199,7 @@ restricted to this repository, `release.yml`, and the `release` environment.
 
 1. **VS Code Marketplace:** go to <https://marketplace.visualstudio.com/manage>, open the
    `RoginFarrer` publisher, then **Trusted Publishing → Create**. Use owner `roginfarrer`,
-   repository `vscode-linter`, workflow `release.yml`, environment `release`.
+   repository `vscode-cli-linter`, workflow `release.yml`, environment `release`.
 2. **Open VSX:** sign in at <https://open-vsx.org> with GitHub, link an eclipse.org account, and
    sign the Publisher Agreement. Then create the namespace and a token:
    ```sh

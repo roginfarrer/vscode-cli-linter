@@ -278,12 +278,12 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/roginfarrer/vscode-linter.git"
+    "url": "https://github.com/roginfarrer/vscode-cli-linter.git"
   },
   "bugs": {
-    "url": "https://github.com/roginfarrer/vscode-linter/issues"
+    "url": "https://github.com/roginfarrer/vscode-cli-linter/issues"
   },
-  "homepage": "https://github.com/roginfarrer/vscode-linter#readme",
+  "homepage": "https://github.com/roginfarrer/vscode-cli-linter#readme",
   "keywords": [
     "lint",
     "linter",
