@@ -2,7 +2,7 @@
   "name": "cli-lint",
   "displayName": "CLI Lint",
   "description": "Wire any command-line linter into VS Code diagnostics. Inspired by nvim-lint.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "RoginFarrer",
   "license": "MIT",
   "engines": {
