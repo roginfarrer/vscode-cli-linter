@@ -38,6 +38,11 @@
         "command": "cliLint.showOutput",
         "title": "Show Output",
         "category": "CLI Lint"
+      },
+      {
+        "command": "cliLint.checkConfiguration",
+        "title": "Check Configuration",
+        "category": "CLI Lint"
       }
     ],
     "configuration": {
@@ -71,6 +76,27 @@
           "minimum": 0,
           "description": "Delay after the last edit before linting when `change` is in `cliLint.runOn`."
         },
+        "cliLint.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**"
+          ],
+          "markdownDescription": "Glob patterns for files that are never linted. Patterns are matched against the absolute path and relative to the workspace folder, e.g. `**/node_modules/**`, `dist/**`."
+        },
+        "cliLint.maxFileSize": {
+          "type": "number",
+          "default": 1000000,
+          "minimum": 0,
+          "markdownDescription": "Skip documents longer than this many characters (about one byte each for ASCII). `0` means no limit."
+        },
+        "cliLint.debug": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Log every run to the **CLI Lint** output channel: why a file was skipped, the command line, cwd, exit code, duration, raw stdout/stderr, and the parsed diagnostics. Use **CLI Lint: Show Output** to open it."
+        },
         "cliLint.lintersByLanguage": {
           "type": "object",
           "default": {},
@@ -91,7 +117,7 @@
             "properties": {
               "command": {
                 "type": "string",
-                "description": "Executable to run. Spawned directly, not through a shell."
+                "markdownDescription": "Executable to run, spawned directly (not through a shell). Supports the same variables as `args`, e.g. `${workspaceFolder}/node_modules/.bin/eslint`."
               },
               "args": {
                 "type": "array",

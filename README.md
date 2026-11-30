@@ -57,10 +57,11 @@ Commands are spawned directly, without a shell. On Windows, tools installed as `
 
 ### Variables
 
-`args`, `cwd` and `env` values support `${file}`, `${fileBasename}`, `${fileBasenameNoExtension}`,
-`${fileDirname}`, `${fileExtname}`, `${relativeFile}`, `${workspaceFolder}` and `${env:NAME}`.
-If an argument references a variable that isn't available (e.g. `${file}` for an untitled
-buffer), that linter is skipped for that document.
+`command`, `args`, `cwd` and `env` values support `${file}`, `${fileBasename}`,
+`${fileBasenameNoExtension}`, `${fileDirname}`, `${fileExtname}`, `${relativeFile}`,
+`${workspaceFolder}` and `${env:NAME}`. If a value references a variable that isn't available
+(e.g. `${file}` for an untitled buffer), that linter is skipped for that document. Untitled
+buffers use the first workspace folder as `${workspaceFolder}` and as their working directory.
 
 ### Parsers
 
@@ -93,8 +94,8 @@ ESLint, for example:
 
 ```jsonc
 "eslint": {
-  "command": "npx",
-  "args": ["eslint", "--format", "json", "--stdin", "--stdin-filename", "${file}"],
+  "command": "${workspaceFolder}/node_modules/.bin/eslint",
+  "args": ["--format", "json", "--stdin", "--stdin-filename", "${file}"],
   "stdin": true,
   "ignoreExitCode": true,
   "parser": {
@@ -116,17 +117,52 @@ An entry in `cliLint.linters` with the same name as a built-in is shallow-merged
 }
 ```
 
+## Skipping files
+
+- `cliLint.exclude`: glob patterns for files that are never linted (default
+  `["**/node_modules/**"]`). Each pattern is matched both against the absolute path and
+  relative to the file's workspace folder, so `dist/**` and `**/generated/**` both work.
+- `cliLint.maxFileSize`: documents longer than this many characters are skipped (default
+  1,000,000; `0` means no limit). This keeps lint-as-you-type from stalling on huge files.
+
 ## Behavior
 
 - Each linter gets its own diagnostic collection, and `source` is set to the linter name.
-- A new run for the same document and linter kills the previous one.
+- A new run for the same document and linter stops the previous one. Timeouts and cancelled
+  runs kill the linter's whole process tree, so wrappers like `npx` or shell scripts don't leave
+  the real linter running. Processes that ignore SIGTERM get SIGKILL after 2 seconds.
 - `change` runs are debounced (`cliLint.debounceMs`) and only run `stdin` linters, because
   file-based linters would read stale content from disk.
 - Missing executables, timeouts, unparseable output and failed runs are logged to the
-  **CLI Lint** output channel. Each one triggers a single notification per session. Set the
-  channel's log level to *Debug* to see every command line.
+  **CLI Lint** output channel. Each one triggers a single notification per session.
 - The extension is disabled in untrusted workspaces, because workspace settings could
   otherwise make it run arbitrary commands.
+
+## Troubleshooting
+
+**CLI Lint: Check Configuration** checks every linter in your settings without running it.
+It reports regexes that don't compile or lack a `message` group, invalid severities, and
+commands that can't be found, and shows where each command resolves. Results go to the
+**CLI Lint** output channel.
+
+To see what happens on every run, set `"cliLint.debug": true` and run **CLI Lint: Show Output**.
+For each run, the output channel shows:
+
+```text
+[info] [ruff] src/app.py (save, version 4)
+[info] [ruff] $ ruff check --force-exclude --quiet --no-fix --output-format=json --stdin-filename /ws/src/app.py -
+    cwd: /ws
+    stdin: 1823 characters
+[info] [ruff] exit 1 after 64 ms
+    stdout:
+      [{"code":"F401","message":"`os` imported but unused", ...}]
+    stderr: (empty)
+[info] [ruff] 1 diagnostic(s)
+    1:8 warning F401 `os` imported but unused
+```
+
+It also logs why a file was skipped: no linters for its language, a matching exclude pattern,
+the size limit, or a variable that isn't available.
 
 ## Development
 

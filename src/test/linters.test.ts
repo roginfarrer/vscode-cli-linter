@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { belongsToFile, resolveLinter, substitute, variablesFor } from '../linters.js';
+import { belongsToFile, BUILTIN_LINTERS, LinterDefinition, resolveLinter, substitute, validateLinter, variablesFor } from '../linters.js';
 
 describe('substitute', () => {
   const vars = variablesFor({ file: '/ws/src/main.py', workspaceFolder: '/ws', env: {} });
@@ -71,5 +71,38 @@ describe('belongsToFile', () => {
   it('drops diagnostics for other files', () => {
     assert.equal(belongsToFile('/ws/b.py', '/ws/a.py', '/ws'), false);
     assert.equal(belongsToFile('b.py', '/ws/a.py', '/ws'), false);
+  });
+});
+
+describe('validateLinter', () => {
+  const regexLinter = (parser: Partial<LinterDefinition['parser']>, extra: Partial<LinterDefinition> = {}) =>
+    ({ command: 'x', parser: { type: 'regex', pattern: '(?<message>.*)', ...parser }, ...extra }) as LinterDefinition;
+
+  it('accepts every built-in', () => {
+    for (const [name, def] of Object.entries(BUILTIN_LINTERS)) assert.deepEqual(validateLinter(def), [], name);
+  });
+
+  it('reports an invalid regex', () => {
+    const [problem] = validateLinter(regexLinter({ pattern: '(?<message>unclosed' }));
+    assert.match(problem, /^Invalid regex:/);
+  });
+
+  it('reports a regex without a message group', () => {
+    assert.match(validateLinter(regexLinter({ pattern: '(?<line>\\d+)' }))[0], /no \(\?<message>/);
+  });
+
+  it('reports bad severities, stream, timeout and args', () => {
+    const problems = validateLinter(
+      regexLinter(
+        { severityMap: { E: 'fatal' as never }, defaultSeverity: 'loud' as never },
+        { stream: 'stdall' as never, timeoutMs: -1, args: ['ok', 3 as never] },
+      ),
+    );
+    assert.equal(problems.length, 5, problems.join('\n'));
+  });
+
+  it('reports non-string JSON field paths', () => {
+    const def = { command: 'x', parser: { type: 'json', fields: { line: 3 } } } as unknown as LinterDefinition;
+    assert.match(validateLinter(def)[0], /parser\.fields\.line/);
   });
 });

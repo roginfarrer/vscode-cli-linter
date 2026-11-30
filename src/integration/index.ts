@@ -30,6 +30,9 @@ export async function run(): Promise<void> {
   await cfg.update('lintersByLanguage', { plaintext: ['fake-stdin', 'missing'], markdown: ['fake-file'] }, target);
   await cfg.update('runOn', ['open', 'save', 'change'], target);
   await cfg.update('debounceMs', 50, target);
+  await cfg.update('exclude', ['excluded/**'], target);
+  await cfg.update('maxFileSize', 2000, target);
+  await cfg.update('debug', true, target); // exercises the debug logging path
 
   let failures = 0;
   const test = async (name: string, fn: () => Promise<void>) => {
@@ -78,6 +81,33 @@ export async function run(): Promise<void> {
   await test('clear command removes diagnostics', async () => {
     await vscode.commands.executeCommand('cliLint.clear');
     assert.equal(diagnostics(untitled.uri, 'fake-stdin').length, 0);
+  });
+
+  await test('files matching cliLint.exclude are not linted', async () => {
+    const [folder] = vscode.workspace.workspaceFolders ?? [];
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(folder.uri, 'excluded', 'notes.md'));
+    await sleep(1000);
+    assert.equal(diagnostics(doc.uri, 'fake-file').length, 0);
+  });
+
+  await test('documents over cliLint.maxFileSize are not linted', async () => {
+    const doc = await vscode.workspace.openTextDocument({ language: 'plaintext', content: `TODO\n${'x'.repeat(3000)}\n` });
+    await sleep(1000);
+    assert.equal(diagnostics(doc.uri, 'fake-stdin').length, 0);
+  });
+
+  await test('check configuration finds commands and reports missing ones', async () => {
+    const results = await vscode.commands.executeCommand<
+      { name: string; executable?: string; problems: string[]; languages: string[] }[]
+    >('cliLint.checkConfiguration');
+    const byName = Object.fromEntries(results.map((r) => [r.name, r]));
+    assert.deepEqual(Object.keys(byName), ['fake-file', 'fake-stdin', 'missing']);
+    for (const name of ['fake-file', 'fake-stdin']) {
+      assert.deepEqual(byName[name].problems, [], name);
+      assert.equal(byName[name].executable, process.execPath, name);
+    }
+    assert.deepEqual(byName['fake-file'].languages, ['markdown']);
+    assert.match(byName.missing.problems.join('\n'), /"cli-lint-missing-binary" was not found/);
   });
 
   if (failures > 0) throw new Error(`${failures} integration test(s) failed`);

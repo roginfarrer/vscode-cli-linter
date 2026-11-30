@@ -30,6 +30,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-lint-it-'));
 const workspace = path.join(tmp, 'workspace');
 fs.mkdirSync(workspace);
 fs.writeFileSync(path.join(workspace, 'notes.md'), '# Notes\nTODO write\n');
+fs.mkdirSync(path.join(workspace, 'excluded'));
+fs.writeFileSync(path.join(workspace, 'excluded', 'notes.md'), 'TODO ignored\n');
 
 const result = spawnSync(
   executable,
@@ -50,5 +52,8 @@ const result = spawnSync(
   { stdio: 'inherit' },
 );
 
-fs.rmSync(tmp, { recursive: true, force: true });
+// Set CLI_LINT_KEEP_PROFILE=1 to inspect the profile afterwards, e.g. the CLI Lint output
+// channel's log under user-data/logs/.
+if (process.env.CLI_LINT_KEEP_PROFILE) console.log(`Profile kept at ${tmp}`);
+else fs.rmSync(tmp, { recursive: true, force: true });
 process.exit(result.status ?? 1);

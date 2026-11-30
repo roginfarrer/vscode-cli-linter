@@ -97,6 +97,52 @@ export function resolveLinter(
   return merged as LinterDefinition;
 }
 
+const SEVERITY_VALUES = new Set(['error', 'warning', 'info', 'hint']);
+
+/**
+ * Problems in a resolved definition that would make every run fail or silently produce
+ * nothing. Doesn't check that the command exists; that needs the filesystem.
+ */
+export function validateLinter(def: LinterDefinition): string[] {
+  const problems: string[] = [];
+  const { parser } = def;
+
+  if (def.args !== undefined && (!Array.isArray(def.args) || def.args.some((a) => typeof a !== 'string'))) {
+    problems.push('"args" must be an array of strings.');
+  }
+  if (def.stream !== undefined && !['stdout', 'stderr', 'both'].includes(def.stream)) {
+    problems.push(`"stream" must be "stdout", "stderr" or "both", not "${def.stream}".`);
+  }
+  if (def.timeoutMs !== undefined && !(typeof def.timeoutMs === 'number' && def.timeoutMs > 0)) {
+    problems.push('"timeoutMs" must be a positive number.');
+  }
+
+  if (parser.type === 'regex') {
+    try {
+      const re = new RegExp(parser.pattern, parser.flags ?? 'gm');
+      if (!/\(\?<message>/.test(re.source)) {
+        problems.push('The regex has no (?<message>...) group, so it will never produce a diagnostic.');
+      }
+    } catch (err) {
+      problems.push(`Invalid regex: ${(err as Error).message}`);
+    }
+  } else if (parser.fields !== undefined) {
+    for (const [field, value] of Object.entries(parser.fields)) {
+      if (typeof value !== 'string') problems.push(`parser.fields.${field} must be a string path.`);
+    }
+  }
+
+  for (const [key, value] of Object.entries(parser.severityMap ?? {})) {
+    if (!SEVERITY_VALUES.has(value)) {
+      problems.push(`parser.severityMap["${key}"] is "${value}"; use error, warning, info or hint.`);
+    }
+  }
+  if (parser.defaultSeverity !== undefined && !SEVERITY_VALUES.has(parser.defaultSeverity)) {
+    problems.push(`parser.defaultSeverity is "${parser.defaultSeverity}"; use error, warning, info or hint.`);
+  }
+  return problems;
+}
+
 const STDIN_FILE_NAMES = new Set(['-', 'stdin', '<stdin>', '/dev/stdin']);
 const CASE_INSENSITIVE_FS = process.platform === 'darwin' || process.platform === 'win32';
 
